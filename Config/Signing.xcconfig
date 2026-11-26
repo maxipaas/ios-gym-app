@@ -1,0 +1,3 @@
+// Signatur-Einstellungen. Die eigene Team-ID gehört in Config/Local.xcconfig
+// (nicht im Git), z. B.:  DEVELOPMENT_TEAM = ABCDE12345
+#include? "Local.xcconfig"

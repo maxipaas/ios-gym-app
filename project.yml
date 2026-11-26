@@ -1,0 +1,79 @@
+name: Satzbau
+options:
+  bundleIdPrefix: de.maxipaas
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+packages:
+  SatzbauCore:
+    path: Packages/SatzbauCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Satzbau:
+    type: application
+    platform: iOS
+    sources:
+      - path: Satzbau
+      - path: Shared
+    dependencies:
+      - package: SatzbauCore
+      - target: SatzbauWidgets
+    info:
+      path: Satzbau/Info.plist
+      properties:
+        CFBundleDisplayName: Satzbau
+        CFBundleDevelopmentRegion: de
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSLocationWhenInUseUsageDescription: Satzbau zeichnet deine Laufstrecke auf, um Distanz, Pace und Kilometerzeiten zu messen.
+        UIBackgroundModes:
+          - location
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.satzbau
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+  SatzbauWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SatzbauWidgets
+      - path: Shared
+    info:
+      path: SatzbauWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Satzbau
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.satzbau.widgets
+        SKIP_INSTALL: YES
+schemes:
+  Satzbau:
+    build:
+      targets:
+        Satzbau: all
+    run:
+      config: Debug
+    test:
+      config: Debug
