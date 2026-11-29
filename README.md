@@ -1,4 +1,4 @@
-# Satzbau
+# Ironmile
 
 **A native iOS app for strength training and running. It logs every set, forecasts your strength and tracks runs with GPS.**
 
@@ -8,7 +8,7 @@
 ![SwiftData](https://img.shields.io/badge/Storage-SwiftData-5856D6)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-34C759)
 
-The name is a pun: in German, *Satz* is a training **set**, and *Satzbau* means "sentence structure".
+The name joins the two halves of the app: *iron* for the weights, *mile* for the runs.
 
 <p align="center">
   <img src="docs/screenshots/03-workout.png" width="240" alt="Logging a workout">
@@ -98,21 +98,21 @@ The interface is in German, my own language. The code, comments on architecture 
 ## Architecture
 
 ```
-Packages/SatzbauCore/   Pure Swift package: all maths and domain logic, no UI, no SwiftData
-Satzbau/
-  App/                  Entry point, tab navigation, app state
-  Models/               SwiftData models
-  Services/             Workout, plan, analytics, backup, rest timer, run tracker
-  Features/             SwiftUI screens by area (Workout, Plans, Analytics, Body, Run, ...)
-  Resources/            Exercise library (JSON), assets
-SatzbauWidgets/         Live Activities for the rest timer and runs
-Shared/                 ActivityKit attributes shared by app and widget extension
-project.yml             XcodeGen project definition
+Packages/IronmileCore/   Pure Swift package: all maths and domain logic, no UI, no SwiftData
+Ironmile/
+  App/                   Entry point, tab navigation, app state
+  Models/                SwiftData models
+  Services/              Workout, plan, analytics, backup, rest timer, run tracker
+  Features/              SwiftUI screens by area (Workout, Plans, Analytics, Body, Run, ...)
+  Resources/             Exercise library (JSON), assets
+IronmileWidgets/         Live Activities for the rest timer and runs
+Shared/                  ActivityKit attributes shared by app and widget extension
+project.yml              XcodeGen project definition
 ```
 
 Key decisions:
 
-- **Logic in a separate package.** 1RM, forecasting, record detection, GPS filtering, splits, best efforts, weight trend, calories and backup encoding all live in `SatzbauCore`, a plain Swift package. It runs `swift test` in about a second, with no simulator.
+- **Logic in a separate package.** 1RM, forecasting, record detection, GPS filtering, splits, best efforts, weight trend, calories and backup encoding all live in `IronmileCore`, a plain Swift package. It runs `swift test` in about a second, with no simulator.
 - **SwiftData models that CloudKit can sync later.** Every property has a default, every relationship is optional, and there are no unique constraints. iCloud sync can be switched on later without a migration.
 - **Generated Xcode project.** `project.yml` is the single source of truth, which keeps merge conflicts and signing details out of git.
 
@@ -137,7 +137,7 @@ brew install xcodegen
 git clone https://github.com/maxipaas/ios-gym-app.git
 cd ios-gym-app
 xcodegen generate
-open Satzbau.xcodeproj
+open Ironmile.xcodeproj
 ```
 
 Choose a simulator and press ▶.
@@ -153,7 +153,7 @@ In debug builds, launch with the argument `-sampleData` to fill an empty databas
 ## Tests
 
 ```bash
-cd Packages/SatzbauCore && swift test
+cd Packages/IronmileCore && swift test
 ```
 
 64 tests cover 1RM, forecasting, records, progression logic, muscle volume, plate and warm-up calculators, run maths (distance, pace, splits, GPS filter, best efforts), weight trend, calories and backup round-trips.

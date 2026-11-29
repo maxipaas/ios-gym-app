@@ -1,0 +1,30 @@
+import SwiftUI
+import SwiftData
+import UserNotifications
+
+@main
+struct IronmileApp: App {
+    let container: ModelContainer
+
+    init() {
+        do {
+            let schema = Schema(AppSchema.models)
+            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+            container = try ModelContainer(for: schema, configurations: configuration)
+        } catch {
+            fatalError("Datenbank konnte nicht geöffnet werden: \(error)")
+        }
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        ExerciseSeeder.seedIfNeeded(context: container.mainContext)
+        #if DEBUG
+        SampleData.insertIfRequested(context: container.mainContext)
+        #endif
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootTabView()
+        }
+        .modelContainer(container)
+    }
+}

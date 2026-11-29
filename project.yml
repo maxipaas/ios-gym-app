@@ -1,4 +1,4 @@
-name: Satzbau
+name: Ironmile
 options:
   bundleIdPrefix: de.maxipaas
   deploymentTarget:
@@ -9,27 +9,27 @@ configFiles:
   Debug: Config/Signing.xcconfig
   Release: Config/Signing.xcconfig
 packages:
-  SatzbauCore:
-    path: Packages/SatzbauCore
+  IronmileCore:
+    path: Packages/IronmileCore
 settings:
   base:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
 targets:
-  Satzbau:
+  Ironmile:
     type: application
     platform: iOS
     sources:
-      - path: Satzbau
+      - path: Ironmile
       - path: Shared
     dependencies:
-      - package: SatzbauCore
-      - target: SatzbauWidgets
+      - package: IronmileCore
+      - target: IronmileWidgets
     info:
-      path: Satzbau/Info.plist
+      path: Ironmile/Info.plist
       properties:
-        CFBundleDisplayName: Satzbau
+        CFBundleDisplayName: Ironmile
         CFBundleDevelopmentRegion: de
         CFBundleShortVersionString: "0.1"
         CFBundleVersion: "1"
@@ -40,39 +40,39 @@ targets:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
-        NSLocationWhenInUseUsageDescription: Satzbau zeichnet deine Laufstrecke auf, um Distanz, Pace und Kilometerzeiten zu messen.
+        NSLocationWhenInUseUsageDescription: Ironmile zeichnet deine Laufstrecke auf, um Distanz, Pace und Kilometerzeiten zu messen.
         UIBackgroundModes:
           - location
           - audio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.satzbau
+        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.ironmile
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
-  SatzbauWidgets:
+  IronmileWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: SatzbauWidgets
+      - path: IronmileWidgets
       - path: Shared
     info:
-      path: SatzbauWidgets/Info.plist
+      path: IronmileWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Satzbau
+        CFBundleDisplayName: Ironmile
         CFBundleShortVersionString: "0.1"
         CFBundleVersion: "1"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.satzbau.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: de.maxipaas.ironmile.widgets
         SKIP_INSTALL: YES
 schemes:
-  Satzbau:
+  Ironmile:
     build:
       targets:
-        Satzbau: all
+        Ironmile: all
     run:
       config: Debug
     test:
