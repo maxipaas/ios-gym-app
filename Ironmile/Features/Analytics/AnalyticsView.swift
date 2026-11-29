@@ -34,6 +34,12 @@ struct AnalyticsView: View {
             }
             .navigationTitle("Analyse")
             .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
+            .navigationDestination(for: AnalyticsRoute.self) { route in
+                switch route {
+                case .allStrength: StrengthListView()
+                case .allRecords: RecordsView(progress: progress)
+                }
+            }
             .sheet(isPresented: $addingWeight) {
                 AddWeightView(lastWeight: weights.last?.weight)
             }
@@ -192,9 +198,7 @@ struct AnalyticsView: View {
                     }
                 }
                 if progress.count > 6 {
-                    NavigationLink("Alle \(progress.count) Übungen") {
-                        StrengthListView()
-                    }
+                    NavigationLink("Alle \(progress.count) Übungen", value: AnalyticsRoute.allStrength)
                 }
             }
         } header: {
@@ -222,9 +226,7 @@ struct AnalyticsView: View {
                         RecordRow(item: item)
                     }
                 }
-                NavigationLink("Alle Bestwerte") {
-                    RecordsView(progress: progress)
-                }
+                NavigationLink("Alle Bestwerte", value: AnalyticsRoute.allRecords)
             }
         }
     }
@@ -273,6 +275,12 @@ private struct RecordRow: View {
                 .foregroundStyle(Color.secondary)
         }
     }
+}
+
+/// Unterseiten der Analyse. Alle Links im Stack sind wertbasiert,
+/// sonst öffnen Links auf diesen Seiten keine Übung.
+enum AnalyticsRoute: Hashable {
+    case allStrength, allRecords
 }
 
 /// Alle trainierten Übungen mit Trend.
