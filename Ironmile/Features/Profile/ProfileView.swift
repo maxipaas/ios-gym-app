@@ -18,6 +18,7 @@ struct ProfileView: View {
     @AppStorage(Prefs.autoRestTimer) private var autoRestTimer = true
     @AppStorage(Prefs.barWeight) private var barWeight = 20.0
     @AppStorage(Prefs.runVoice) private var runVoice = true
+    @AppStorage(Prefs.appearance) private var appearance = Appearance.dark
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,12 @@ struct ProfileView: View {
                 Section {
                     LabeledContent("Trainings", value: "\(sessions.filter(\.isFinished).count)")
                     LabeledContent("Übungen", value: "\(exercises.count)")
+                }
+
+                Section("Darstellung") {
+                    Picker("Erscheinungsbild", selection: $appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                    }
                 }
 
                 Section {

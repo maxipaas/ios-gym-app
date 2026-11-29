@@ -15,6 +15,7 @@ enum Prefs {
     static let barWeight = "barWeight"
     static let availablePlates = "availablePlates"
     static let runVoice = "runVoice"
+    static let appearance = "appearance"
 
     // Kalorienrechner
     static let sex = "profile.sex"
@@ -38,5 +39,28 @@ enum Prefs {
 private enum KgFormatPlain {
     static func string(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(value)
+    }
+}
+
+/// Erscheinungsbild der App. Standard ist Dunkel.
+enum Appearance: String, CaseIterable, Identifiable {
+    case dark, light, system
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dark: "Dunkel"
+        case .light: "Hell"
+        case .system: "System"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .dark: .dark
+        case .light: .light
+        case .system: nil
+        }
     }
 }

@@ -5,6 +5,7 @@ import UserNotifications
 @main
 struct IronmileApp: App {
     let container: ModelContainer
+    @AppStorage(Prefs.appearance) private var appearance = Appearance.dark
 
     init() {
         do {
@@ -24,6 +25,7 @@ struct IronmileApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .preferredColorScheme(appearance.colorScheme)
         }
         .modelContainer(container)
     }
