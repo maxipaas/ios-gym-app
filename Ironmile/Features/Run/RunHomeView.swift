@@ -7,6 +7,9 @@ struct RunHomeView: View {
     @Environment(RunTracker.self) private var tracker
     @Query(sort: \Run.startedAt, order: .reverse) private var allRuns: [Run]
     @State private var chart: ChartKind = .distance
+    @State private var chartShown = false
+    @State private var selectedWeek: Date?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum ChartKind: String, CaseIterable, Identifiable {
         case distance = "Kilometer"
@@ -20,27 +23,31 @@ struct RunHomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                startSection
+                Group {
+                    startSection
 
-                if runs.isEmpty {
-                    Section {
-                        Text("Deine Läufe erscheinen hier, mit Karte, Kilometerzeiten und Bestzeiten.")
-                            .foregroundStyle(Color.secondary)
-                    }
-                } else {
-                    overviewSection
-                    bestsSection
-                    ForEach(monthGroups, id: \.month) { group in
-                        Section(DateText.month(group.month)) {
-                            ForEach(group.runs) { run in
-                                NavigationLink(value: run) {
-                                    RunRow(run: run)
+                    if runs.isEmpty {
+                        Section {
+                            Text("Deine Läufe erscheinen hier, mit Karte, Kilometerzeiten und Bestzeiten.")
+                                .foregroundStyle(Color.secondary)
+                        }
+                    } else {
+                        overviewSection
+                        bestsSection
+                        ForEach(monthGroups, id: \.month) { group in
+                            Section(DateText.month(group.month)) {
+                                ForEach(group.runs) { run in
+                                    NavigationLink(value: run) {
+                                        RunRow(run: run)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                .glassRows()
             }
+            .glassListBackground(tint: Brand.green, secondary: Color.teal)
             .navigationTitle("Laufen")
             .navigationDestination(for: Run.self) { RunDetailView(run: $0) }
         }
@@ -121,26 +128,59 @@ struct RunHomeView: View {
                 }
                 .frame(height: 150)
 
-                Picker("Diagramm", selection: $chart) {
+                Picker("Diagramm", selection: $chart.animation(.snappy)) {
                     ForEach(ChartKind.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
             }
             .padding(.vertical, 6)
+            // Bei jedem Erscheinen der Kilometer-Ansicht baut sich das Diagramm neu auf.
+            .task(id: chart) { await revealChart() }
         } header: {
             Text("Letzte 12 Wochen")
         }
     }
 
     private func distanceChart(_ weeks: [WeekDistance]) -> some View {
-        Chart(weeks) { week in
+        let selected = selectedWeek.flatMap { date in
+            weeks.first { Calendar.current.isDate($0.weekStart, equalTo: date, toGranularity: .weekOfYear) }
+        }
+        return Chart(weeks) { week in
+            let isCurrent = week.id == weeks.last?.id
+            let isSelected = selected?.id == week.id
             BarMark(
                 x: .value("Woche", week.weekStart, unit: .weekOfYear),
-                y: .value("Kilometer", week.distance / 1000)
+                y: .value("Kilometer", chartShown ? week.distance / 1000 : 0)
             )
-            .foregroundStyle(week.id == weeks.last?.id ? RunColors.run : RunColors.run.opacity(0.45))
-            .clipShape(.rect(cornerRadius: 3))
+            .foregroundStyle(
+                LinearGradient(
+                    colors: [RunColors.run, RunColors.run.opacity(0.35)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .opacity(selected == nil ? (isCurrent ? 1 : 0.7) : (isSelected ? 1 : 0.3))
+            .clipShape(.rect(cornerRadius: 5, style: .continuous))
+
+            if let selected, isSelected {
+                RuleMark(x: .value("Woche", selected.weekStart, unit: .weekOfYear))
+                    .foregroundStyle(Color.clear)
+                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        VStack(spacing: 1) {
+                            Text("\(KgFormat.string((selected.distance / 100).rounded() / 10)) km")
+                                .font(.subheadline.weight(.semibold))
+                                .monospacedDigit()
+                            Text(selected.weekStart.formatted(.dateTime.day().month(.abbreviated)))
+                                .font(.caption2)
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.regularMaterial, in: .rect(cornerRadius: 10, style: .continuous))
+                    }
+            }
         }
+        .chartXSelection(value: $selectedWeek)
         .chartXAxis {
             AxisMarks(values: .stride(by: .month)) { _ in
                 AxisValueLabel(format: .dateTime.month(.abbreviated))
@@ -149,6 +189,22 @@ struct RunHomeView: View {
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3))
         }
+        // Kippt beim Erscheinen aus der Tiefe nach vorne, die Balken wachsen dabei hoch.
+        .rotation3DEffect(.degrees(chartShown ? 0 : 38), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.55)
+        .sensoryFeedback(.selection, trigger: selected?.id)
+    }
+
+    private func revealChart() async {
+        selectedWeek = nil
+        guard chart == .distance else { return }
+        if reduceMotion {
+            chartShown = true
+            return
+        }
+        chartShown = false
+        // Einen Frame warten, damit die Balken sichtbar bei null starten.
+        try? await Task.sleep(for: .milliseconds(80))
+        withAnimation(.spring(duration: 1.0, bounce: 0.22)) { chartShown = true }
     }
 
     /// Pace pro Lauf, schnellere Läufe stehen oben.
@@ -167,7 +223,11 @@ struct RunHomeView: View {
                     .symbolSize(16)
                     .foregroundStyle(RunColors.run)
             }
-            .chartYScale(domain: domain.upperBound...domain.lowerBound)
+            // Schnellere Pace oben: die Achse wird umgedreht. Ein Bereich wie 5:30…4:30
+            // wäre rückwärts und bringt Swift zum Absturz.
+            .chartYScale(domain: .automatic(includesZero: false, reversed: true, dataType: Double.self) { values in
+                values.append(contentsOf: [domain.lowerBound, domain.upperBound])
+            })
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
                     AxisGridLine()

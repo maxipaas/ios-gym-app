@@ -27,31 +27,35 @@ struct WorkoutHomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                startSection
+                Group {
+                    startSection
 
-                Section("Aktivität") {
-                    ActivityHeatmapView(strength: strengthByDay, runs: runsByDay)
-                }
-
-                weekSection
-
-                if finished.isEmpty {
-                    Section {
-                        Text("Abgeschlossene Trainings erscheinen hier.")
-                            .foregroundStyle(.secondary)
+                    Section("Aktivität") {
+                        ActivityHeatmapView(strength: strengthByDay, runs: runsByDay)
                     }
-                } else {
-                    ForEach(monthGroups, id: \.month) { group in
-                        Section(DateText.month(group.month)) {
-                            ForEach(group.sessions) { session in
-                                NavigationLink(value: session) {
-                                    WorkoutRow(session: session)
+
+                    weekSection
+
+                    if finished.isEmpty {
+                        Section {
+                            Text("Abgeschlossene Trainings erscheinen hier.")
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        ForEach(monthGroups, id: \.month) { group in
+                            Section(DateText.month(group.month)) {
+                                ForEach(group.sessions) { session in
+                                    NavigationLink(value: session) {
+                                        WorkoutRow(session: session)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                .glassRows()
             }
+            .glassListBackground(tint: Brand.blue, secondary: Brand.green)
             .navigationTitle("Training")
             .navigationDestination(for: WorkoutSession.self) { session in
                 WorkoutDetailView(session: session) { template in

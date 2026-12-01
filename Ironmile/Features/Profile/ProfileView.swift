@@ -24,91 +24,95 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    HStack(spacing: 16) {
-                        AppMarkTile()
-                            .frame(width: 60, height: 60)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Ironmile")
-                                .font(.title2.weight(.bold))
-                                .fontDesign(.rounded)
-                            let finished = sessions.filter(\.isFinished).count
-                            Text("\(finished == 1 ? "1 Training" : "\(finished) Trainings") · \(exercises.count) Übungen")
-                                .font(.subheadline)
-                                .foregroundStyle(Color.secondary)
-                                .monospacedDigit()
+                Group {
+                    Section {
+                        HStack(spacing: 16) {
+                            AppMarkTile()
+                                .frame(width: 60, height: 60)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Ironmile")
+                                    .font(.title2.weight(.bold))
+                                    .fontDesign(.rounded)
+                                let finished = sessions.filter(\.isFinished).count
+                                Text("\(finished == 1 ? "1 Training" : "\(finished) Trainings") · \(exercises.count) Übungen")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.secondary)
+                                    .monospacedDigit()
+                            }
+                        }
+                        .padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
+                    }
+
+                    Section("Darstellung") {
+                        Picker("Erscheinungsbild", selection: $appearance) {
+                            ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                         }
                     }
-                    .padding(.vertical, 6)
-                    .accessibilityElement(children: .combine)
-                }
 
-                Section("Darstellung") {
-                    Picker("Erscheinungsbild", selection: $appearance) {
-                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
-                    }
-                }
-
-                Section {
-                    Toggle(isOn: $coachEnabled.animation(.snappy)) {
-                        Label {
-                            Text("Progression-Coach")
-                        } icon: {
-                            CoachSymbol(isActive: coachEnabled)
+                    Section {
+                        Toggle(isOn: $coachEnabled.animation(.snappy)) {
+                            Label {
+                                Text("Progression-Coach")
+                            } icon: {
+                                CoachSymbol(isActive: coachEnabled)
+                            }
                         }
+                    } footer: {
+                        Text("Schlägt im Training Gewicht und Wiederholungen für jede Übung vor: erst mehr Wiederholungen, dann mehr Gewicht. Bei Stillstand empfiehlt er einen Deload.")
                     }
-                } footer: {
-                    Text("Schlägt im Training Gewicht und Wiederholungen für jede Übung vor: erst mehr Wiederholungen, dann mehr Gewicht. Bei Stillstand empfiehlt er einen Deload.")
-                }
 
-                Section {
-                    Toggle("Pausentimer automatisch", isOn: $autoRestTimer)
-                    Picker("Langhantelstange", selection: $barWeight) {
-                        ForEach([10.0, 15.0, 20.0], id: \.self) { Text("\(KgFormat.string($0)) kg").tag($0) }
+                    Section {
+                        Toggle("Pausentimer automatisch", isOn: $autoRestTimer)
+                        Picker("Langhantelstange", selection: $barWeight) {
+                            ForEach([10.0, 15.0, 20.0], id: \.self) { Text("\(KgFormat.string($0)) kg").tag($0) }
+                        }
+                        NavigationLink("Hantelscheiben") {
+                            PlateSettingsView()
+                        }
+                    } header: {
+                        Text("Training")
+                    } footer: {
+                        Text("Der Timer startet nach jedem abgehakten Satz mit der Pause der Übung bzw. aus dem Plan.")
                     }
-                    NavigationLink("Hantelscheiben") {
-                        PlateSettingsView()
-                    }
-                } header: {
-                    Text("Training")
-                } footer: {
-                    Text("Der Timer startet nach jedem abgehakten Satz mit der Pause der Übung bzw. aus dem Plan.")
-                }
 
-                Section {
-                    Toggle("Ansage pro Kilometer", isOn: $runVoice)
-                } header: {
-                    Text("Laufen")
-                } footer: {
-                    Text("Zeit, Durchschnittspace und letzter Kilometer werden angesagt. Musik wird dabei kurz leiser.")
-                }
+                    Section {
+                        Toggle("Ansage pro Kilometer", isOn: $runVoice)
+                    } header: {
+                        Text("Laufen")
+                    } footer: {
+                        Text("Zeit, Durchschnittspace und letzter Kilometer werden angesagt. Musik wird dabei kurz leiser.")
+                    }
 
-                Section {
-                    Button {
-                        export(csv: false)
-                    } label: {
-                        Label("Backup exportieren", systemImage: "square.and.arrow.up")
+                    Section {
+                        Button {
+                            export(csv: false)
+                        } label: {
+                            Label("Backup exportieren", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            export(csv: true)
+                        } label: {
+                            Label("Als Tabelle exportieren (CSV)", systemImage: "tablecells")
+                        }
+                        Button {
+                            importing = true
+                        } label: {
+                            Label("Backup importieren", systemImage: "square.and.arrow.down")
+                        }
+                    } header: {
+                        Text("Daten")
+                    } footer: {
+                        Text("Deine Daten liegen nur auf diesem iPhone. Sichere regelmäßig ein Backup in der Dateien-App oder in iCloud Drive.")
                     }
-                    Button {
-                        export(csv: true)
-                    } label: {
-                        Label("Als Tabelle exportieren (CSV)", systemImage: "tablecells")
-                    }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Backup importieren", systemImage: "square.and.arrow.down")
-                    }
-                } header: {
-                    Text("Daten")
-                } footer: {
-                    Text("Deine Daten liegen nur auf diesem iPhone. Sichere regelmäßig ein Backup in der Dateien-App oder in iCloud Drive.")
-                }
 
-                Section {
-                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                    Section {
+                        LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                    }
                 }
+                .glassRows()
             }
+            .glassListBackground(tint: Brand.blue, secondary: Brand.green)
             .navigationTitle("Profil")
             .fileExporter(
                 isPresented: $exporting,

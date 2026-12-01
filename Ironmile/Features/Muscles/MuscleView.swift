@@ -17,56 +17,60 @@ struct MuscleView: View {
         let report = MuscleService.report(sessions: sessions)
 
         List {
-            Section {
-                VStack(spacing: 18) {
-                    Picker("Ansicht", selection: $mode.animation(.snappy)) {
-                        ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+            Group {
+                Section {
+                    VStack(spacing: 18) {
+                        Picker("Ansicht", selection: $mode.animation(.snappy)) {
+                            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+
+                        BodyDiagramPair { muscle in color(for: muscle, in: report) }
+                            .frame(height: 290)
+
+                        MuscleLegend(mode: mode)
                     }
-                    .pickerStyle(.segmented)
-
-                    BodyDiagramPair { muscle in color(for: muscle, in: report) }
-                        .frame(height: 290)
-
-                    MuscleLegend(mode: mode)
+                    .padding(.vertical, 8)
+                } footer: {
+                    Text(mode == .volume
+                         ? "Arbeitssätze der letzten 7 Tage. Ein Hauptmuskel zählt 1, ein Hilfsmuskel 0,5. Ziel sind 10–20 Sätze pro Woche."
+                         : "Nach dem Training braucht ein Muskel etwa 48–72 Stunden, je mehr Sätze, desto länger.")
                 }
-                .padding(.vertical, 8)
-            } footer: {
-                Text(mode == .volume
-                     ? "Arbeitssätze der letzten 7 Tage. Ein Hauptmuskel zählt 1, ein Hilfsmuskel 0,5. Ziel sind 10–20 Sätze pro Woche."
-                     : "Nach dem Training braucht ein Muskel etwa 48–72 Stunden, je mehr Sätze, desto länger.")
-            }
 
-            switch mode {
-            case .volume:
-                Section("Sätze pro Muskel") {
-                    ForEach(MuscleFamily.allCases.flatMap { family in MuscleGroup.allCases.filter { $0.family == family } }) { muscle in
-                        MuscleVolumeRow(name: muscle.displayName, sets: report.sets(for: muscle), target: report.target)
+                switch mode {
+                case .volume:
+                    Section("Sätze pro Muskel") {
+                        ForEach(MuscleFamily.allCases.flatMap { family in MuscleGroup.allCases.filter { $0.family == family } }) { muscle in
+                            MuscleVolumeRow(name: muscle.displayName, sets: report.sets(for: muscle), target: report.target)
+                        }
                     }
-                }
-            case .recovery:
-                Section("Heute gut trainierbar") {
-                    if report.readyFamilies.isEmpty {
-                        Text("Alle Muskelgruppen erholen sich noch.")
-                            .foregroundStyle(Color.secondary)
+                case .recovery:
+                    Section("Heute gut trainierbar") {
+                        if report.readyFamilies.isEmpty {
+                            Text("Alle Muskelgruppen erholen sich noch.")
+                                .foregroundStyle(Color.secondary)
+                        }
+                        ForEach(report.readyFamilies) { family in
+                            Label {
+                                Text(family.displayName)
+                            } icon: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(.green)
+                            }
+                        }
                     }
-                    ForEach(report.readyFamilies) { family in
-                        Label {
-                            Text(family.displayName)
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
+                    if !report.recovering.isEmpty {
+                        Section("Noch in Erholung") {
+                            ForEach(report.recovering) { muscle in
+                                RecoveryRow(name: muscle.displayName, value: report.recovery(for: muscle))
+                            }
                         }
                     }
                 }
-                if !report.recovering.isEmpty {
-                    Section("Noch in Erholung") {
-                        ForEach(report.recovering) { muscle in
-                            RecoveryRow(name: muscle.displayName, value: report.recovery(for: muscle))
-                        }
-                    }
-                }
             }
+            .glassRows()
         }
+        .glassListBackground(tint: Brand.blue, secondary: Color.indigo)
         .navigationTitle("Muskeln")
         .navigationBarTitleDisplayMode(.inline)
     }

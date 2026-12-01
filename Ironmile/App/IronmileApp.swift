@@ -6,6 +6,7 @@ import UserNotifications
 struct IronmileApp: App {
     let container: ModelContainer
     @AppStorage(Prefs.appearance) private var appearance = Appearance.dark
+    @State private var showsSplash = true
 
     init() {
         do {
@@ -24,8 +25,14 @@ struct IronmileApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
-                .preferredColorScheme(appearance.colorScheme)
+            ZStack {
+                RootTabView()
+                if showsSplash {
+                    SplashView { showsSplash = false }
+                        .transition(.identity)
+                }
+            }
+            .preferredColorScheme(appearance.colorScheme)
         }
         .modelContainer(container)
     }

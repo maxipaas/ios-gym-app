@@ -43,7 +43,7 @@
 		<key>UIImageName</key>
 		<string>LaunchMark</string>
 		<key>UIImageRespectsSafeAreaInsets</key>
-		<true/>
+		<false/>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

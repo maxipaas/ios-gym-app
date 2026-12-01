@@ -28,13 +28,17 @@ struct AnalyticsView: View {
 
         NavigationStack {
             List {
-                overviewSection(weeks)
-                muscleSection
-                bodySection
-                strengthSection(progress)
-                coachSection(progress)
-                recordsSection(progress)
+                Group {
+                    overviewSection(weeks)
+                    muscleSection
+                    bodySection
+                    strengthSection(progress)
+                    coachSection(progress)
+                    recordsSection(progress)
+                }
+                .glassRows()
             }
+            .glassListBackground(tint: Brand.blue, secondary: Color.purple)
             .navigationTitle("Analyse")
             .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
             .navigationDestination(for: AnalyticsRoute.self) { route in

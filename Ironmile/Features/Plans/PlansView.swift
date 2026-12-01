@@ -11,23 +11,27 @@ struct PlansView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                ForEach(plans) { plan in
-                    NavigationLink(value: plan) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(plan.name)
-                                .font(.headline)
-                            Text(plan.sortedDays.map(\.name).joined(separator: " · "))
-                                .font(.subheadline)
-                                .foregroundStyle(Color.secondary)
-                                .lineLimit(1)
+                Group {
+                    ForEach(plans) { plan in
+                        NavigationLink(value: plan) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(plan.name)
+                                    .font(.headline)
+                                Text(plan.sortedDays.map(\.name).joined(separator: " · "))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.secondary)
+                                    .lineLimit(1)
+                            }
+                            .padding(.vertical, 2)
                         }
-                        .padding(.vertical, 2)
+                    }
+                    .onDelete { offsets in
+                        for index in offsets { context.delete(plans[index]) }
                     }
                 }
-                .onDelete { offsets in
-                    for index in offsets { context.delete(plans[index]) }
-                }
+                .glassRows()
             }
+            .glassListBackground(tint: Brand.blue, secondary: Color.indigo)
             .overlay {
                 if plans.isEmpty {
                     ContentUnavailableView {
