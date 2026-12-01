@@ -39,6 +39,12 @@ The interface is in German, my own language. The code, comments on architecture 
 - **Rest timer**: starts when you tick off a set, adjustable by ±15 s, sends a notification and shows a **Live Activity** on the lock screen and in the Dynamic Island
 - **Plate calculator** (which plates per side, based on the plates you own) and **warm-up calculator**
 - **Live personal-record detection** while you train: heaviest weight, best estimated 1RM, most reps, best set volume
+- **Progression coach** (optional, off by default): suggests the next weight and reps from your last sessions using double progression, and spots stalls with a deload suggestion. One tap fills in the open sets. The card has a slowly rotating gradient border so it stands apart from the rest of the app.
+
+### Muscles
+- **Muscle heatmap** on a front and back body diagram: working sets per muscle over the last 7 days (primary muscle counts 1, secondary 0.5) against a 10–20 set target
+- **Recovery view**: which muscles are still recovering and which muscle groups are good to train today
+- Every exercise shows its primary and secondary muscles on the diagram
 
 ### Analytics
 - 12-week overview of workouts, sets and volume per week
@@ -164,7 +170,8 @@ cd Packages/IronmileCore && swift test
 - [x] Plans, rest timer with Live Activity, plate and warm-up calculators
 - [x] Strength analytics, forecasts, records, body weight, calorie calculator
 - [x] GPS run tracking with Live Activity, voice feedback and personal bests
-- [ ] Progression coach: suggests the next weight and reps from your last session (logic done, UI in progress)
-- [ ] Muscle heatmap: weekly sets per muscle group on a body diagram (logic done, UI in progress)
+- [x] Progression coach with next weight and reps, deload on stalls
+- [x] Muscle heatmap with weekly volume and recovery
+- [ ] Animated exercise demos, drawn in SwiftUI per movement pattern
 - [ ] Apple Health and Apple Watch
 - [ ] iCloud sync

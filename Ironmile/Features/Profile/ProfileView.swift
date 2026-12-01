@@ -19,6 +19,7 @@ struct ProfileView: View {
     @AppStorage(Prefs.barWeight) private var barWeight = 20.0
     @AppStorage(Prefs.runVoice) private var runVoice = true
     @AppStorage(Prefs.appearance) private var appearance = Appearance.dark
+    @AppStorage(Prefs.coachEnabled) private var coachEnabled = false
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,18 @@ struct ProfileView: View {
                     Picker("Erscheinungsbild", selection: $appearance) {
                         ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                     }
+                }
+
+                Section {
+                    Toggle(isOn: $coachEnabled.animation(.snappy)) {
+                        Label {
+                            Text("Progression-Coach")
+                        } icon: {
+                            CoachSymbol(isActive: coachEnabled)
+                        }
+                    }
+                } footer: {
+                    Text("Schlägt im Training Gewicht und Wiederholungen für jede Übung vor: erst mehr Wiederholungen, dann mehr Gewicht. Bei Stillstand empfiehlt er einen Deload.")
                 }
 
                 Section {

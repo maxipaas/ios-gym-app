@@ -8,6 +8,7 @@ struct AnalyticsView: View {
     @Query private var exercises: [Exercise]
     @Query(sort: \BodyWeightEntry.date) private var weights: [BodyWeightEntry]
     @AppStorage("profile.fallbackWeight") private var fallbackWeight = 80.0
+    @AppStorage(Prefs.coachEnabled) private var coachEnabled = false
     private var profile = CalorieProfile()
 
     @State private var weekMetric: WeekMetric = .workouts
@@ -28,8 +29,10 @@ struct AnalyticsView: View {
         NavigationStack {
             List {
                 overviewSection(weeks)
+                muscleSection
                 bodySection
                 strengthSection(progress)
+                coachSection(progress)
                 recordsSection(progress)
             }
             .navigationTitle("Analyse")
@@ -38,6 +41,7 @@ struct AnalyticsView: View {
                 switch route {
                 case .allStrength: StrengthListView()
                 case .allRecords: RecordsView(progress: progress)
+                case .muscles: MuscleView()
                 }
             }
             .sheet(isPresented: $addingWeight) {
@@ -210,6 +214,45 @@ struct AnalyticsView: View {
         }
     }
 
+    // MARK: - Muskeln
+
+    private var muscleSection: some View {
+        Section("Muskeln · 7 Tage") {
+            NavigationLink(value: AnalyticsRoute.muscles) {
+                MuscleOverviewRow(report: MuscleService.report(sessions: sessions))
+            }
+        }
+    }
+
+    // MARK: - Coach
+
+    @ViewBuilder
+    private func coachSection(_ progress: [ExerciseProgress]) -> some View {
+        if coachEnabled, !progress.isEmpty {
+            let highlights = CoachService.highlights(progress)
+            Section {
+                if highlights.isEmpty {
+                    Text("Alles im Plan. Sammle weiter Wiederholungen, dann schlägt der Coach mehr Gewicht vor.")
+                        .foregroundStyle(Color.secondary)
+                }
+                ForEach(highlights.prefix(6)) { item in
+                    NavigationLink(value: item.exercise) {
+                        CoachHighlightRow(item: item)
+                    }
+                }
+            } header: {
+                HStack(spacing: 6) {
+                    CoachSymbol()
+                    Text("Coach")
+                }
+            } footer: {
+                if !highlights.isEmpty {
+                    Text("Bereit für mehr: alle Arbeitssätze am oberen Ende des Wiederholungsbereichs. Stagniert: seit 3 Trainings kein neues 1RM.")
+                }
+            }
+        }
+    }
+
     // MARK: - Rekorde
 
     @ViewBuilder
@@ -280,7 +323,7 @@ private struct RecordRow: View {
 /// Unterseiten der Analyse. Alle Links im Stack sind wertbasiert,
 /// sonst öffnen Links auf diesen Seiten keine Übung.
 enum AnalyticsRoute: Hashable {
-    case allStrength, allRecords
+    case allStrength, allRecords, muscles
 }
 
 /// Alle trainierten Übungen mit Trend.

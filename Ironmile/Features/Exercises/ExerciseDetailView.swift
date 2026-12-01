@@ -33,6 +33,10 @@ struct ExerciseDetailView: View {
                 }
             }
 
+            if !exercise.primaryMuscles.isEmpty {
+                ExerciseMuscleSection(primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles)
+            }
+
             Section("Übung") {
                 LabeledContent("Hauptmuskeln", value: exercise.primaryMuscles.map(\.displayName).joined(separator: ", "))
                 if !exercise.secondaryMuscles.isEmpty {

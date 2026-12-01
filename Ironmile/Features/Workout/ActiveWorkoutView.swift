@@ -28,6 +28,7 @@ struct ActiveWorkoutView: View {
                         entry: entry,
                         session: session,
                         startsRest: mode == .live && endsRestGroup(entry, next: index + 1 < entries.count ? entries[index + 1] : nil),
+                        showsCoach: mode == .live,
                         onPlates: { plateWeight = PlateRequest(weight: $0) },
                         onRecord: { toast in
                             guard mode == .live else { return }
@@ -214,12 +215,14 @@ private struct EntrySection: View {
     @Bindable var entry: ExerciseEntry
     let session: WorkoutSession
     let startsRest: Bool
+    let showsCoach: Bool
     let onPlates: (Double) -> Void
     let onRecord: (RecordToast) -> Void
     @Environment(\.modelContext) private var context
     @Environment(RestTimer.self) private var restTimer
     @AppStorage(Prefs.autoRestTimer) private var autoRestTimer = true
     @AppStorage(Prefs.barWeight) private var barWeight = 20.0
+    @AppStorage(Prefs.coachEnabled) private var coachEnabled = false
 
     private var usesBarbell: Bool {
         [.barbell, .ezBar, .smith].contains(entry.exercise?.equipment ?? .other)
@@ -280,11 +283,17 @@ private struct EntrySection: View {
                     .font(.subheadline)
             }
         } header: {
-            header(previous: previous, tracking: tracking)
+            header(previous: previous, tracking: tracking, coach: coachSuggestion)
         }
     }
 
-    private func header(previous: [SetEntry], tracking: TrackingType) -> some View {
+    /// Nur im laufenden Training, solange noch Arbeitssätze offen sind.
+    private var coachSuggestion: CoachSuggestion? {
+        guard coachEnabled, showsCoach, !CoachService.openWorkingSets(in: entry).isEmpty else { return nil }
+        return CoachService.suggestion(for: entry, in: session)
+    }
+
+    private func header(previous: [SetEntry], tracking: TrackingType, coach: CoachSuggestion?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(entry.exercise?.name ?? "Unbekannte Übung")
@@ -311,6 +320,13 @@ private struct EntrySection: View {
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
                     .lineLimit(2)
+            }
+            if let coach {
+                CoachCard(suggestion: coach, isApplied: CoachService.isApplied(coach, to: entry)) {
+                    withAnimation(.snappy) { CoachService.apply(coach, to: entry) }
+                }
+                .padding(.top, 6)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .textCase(nil)

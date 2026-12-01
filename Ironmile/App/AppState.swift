@@ -16,6 +16,7 @@ enum Prefs {
     static let availablePlates = "availablePlates"
     static let runVoice = "runVoice"
     static let appearance = "appearance"
+    static let coachEnabled = "coachEnabled"
 
     // Kalorienrechner
     static let sex = "profile.sex"
