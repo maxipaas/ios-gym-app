@@ -57,9 +57,6 @@ struct TrendBadge: View {
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(style.color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(style.color.opacity(0.12), in: .capsule)
             .accessibilityLabel("Trend \(forecast.trend.displayName)")
         }
     }

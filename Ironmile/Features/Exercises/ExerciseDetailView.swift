@@ -22,7 +22,7 @@ struct ExerciseDetailView: View {
             if exercise.tracking == .weightReps, !records.isEmpty {
                 Section("Bestwerte") {
                     if let best = records.bestOneRepMax, let value = records.bestOneRepMaxValue {
-                        recordRow("Geschätztes 1RM", value: "\(KgFormat.string(value.rounded())) kg", detail: best)
+                        recordRow("Maximalkraft", value: "\(KgFormat.string(value.rounded())) kg", detail: best)
                     }
                     if let heaviest = records.heaviest {
                         recordRow("Schwerster Satz", value: KgFormat.set(weight: heaviest.set.weight, reps: heaviest.set.reps), detail: heaviest)

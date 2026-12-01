@@ -209,7 +209,7 @@ struct AnalyticsView: View {
             Text("Kraft")
         } footer: {
             if !progress.isEmpty {
-                Text("Geschätztes 1RM nach Epley aus deinen Arbeitssätzen. Der Trend vergleicht die letzten 12 Wochen.")
+                Text("Max ist deine geschätzte Maximalkraft: das Gewicht, das du genau einmal schaffen würdest (1RM). Berechnet aus deinen Arbeitssätzen, der Trend vergleicht die letzten 12 Wochen.")
             }
         }
     }
@@ -247,7 +247,7 @@ struct AnalyticsView: View {
                 }
             } footer: {
                 if !highlights.isEmpty {
-                    Text("Bereit für mehr: alle Arbeitssätze am oberen Ende des Wiederholungsbereichs. Stagniert: seit 3 Trainings kein neues 1RM.")
+                    Text("Bereit für mehr: alle Arbeitssätze am oberen Ende des Wiederholungsbereichs. Stagniert: seit 3 Trainings keine neue Maximalkraft.")
                 }
             }
         }
@@ -284,7 +284,7 @@ struct ExerciseProgressRow: View {
                 Text(item.exercise.name)
                     .foregroundStyle(Color.primary)
                 if let current = item.current {
-                    Text("1RM ≈ \(KgFormat.string(roundToStep(current, step: 0.5))) kg")
+                    Text("Max ≈ \(KgFormat.string(roundToStep(current, step: 0.5))) kg")
                         .font(.subheadline)
                         .foregroundStyle(Color.secondary)
                         .monospacedDigit()

@@ -16,6 +16,8 @@ struct ActivityHeatmapView: View {
     var weekCount = 53
 
     @State private var selected: ActivityDay?
+    @State private var revealed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let cell: CGFloat = 13
     private let gap: CGFloat = 3
@@ -28,11 +30,7 @@ struct ActivityHeatmapView: View {
         let activeDays = days.filter { $0.kind != .none }.count
 
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                StatView(label: "Aktive Tage", value: "\(activeDays)")
-                StatView(label: "Wochenserie", value: "\(ActivityHeatmap.weekStreak(weeks))")
-                StatView(label: "Läufe", value: "\(days.filter { $0.runMeters > 0 }.count)")
-            }
+            header(streak: ActivityHeatmap.weekStreak(weeks), activeDays: activeDays)
 
             HStack(alignment: .top, spacing: 6) {
                 weekdayLabels
@@ -44,6 +42,13 @@ struct ActivityHeatmapView: View {
                                 VStack(spacing: gap) {
                                     ForEach(0..<7, id: \.self) { d in
                                         cellView(weeks[w][d])
+                                            .scaleEffect(revealed ? 1 : 0.3)
+                                            .opacity(revealed ? 1 : 0)
+                                            .animation(
+                                                .spring(duration: 0.5, bounce: 0.25)
+                                                    .delay(Double(w) * 0.012 + Double(d) * 0.02),
+                                                value: revealed
+                                            )
                                     }
                                 }
                             }
@@ -59,9 +64,39 @@ struct ActivityHeatmapView: View {
                 .frame(height: 16, alignment: .leading)
         }
         .padding(.vertical, 6)
+        .onAppear {
+            if reduceMotion { revealed = true } else if !revealed {
+                // Einmal beim ersten Erscheinen von links nach rechts einblenden.
+                Task { @MainActor in revealed = true }
+            }
+        }
     }
 
     // MARK: - Teile
+
+    private func header(streak: Int, activeDays: Int) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "flame.fill")
+                    .foregroundStyle(streak > 0 ? AnyShapeStyle(Color.orange.gradient) : AnyShapeStyle(Color.secondary))
+                    .symbolEffect(.bounce, value: revealed)
+                Text("\(streak)")
+                    .font(.title2.weight(.bold))
+                    .fontDesign(.rounded)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text(streak == 1 ? "Woche in Folge" : "Wochen in Folge")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+            }
+            Spacer()
+            Text("\(activeDays) aktive Tage")
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     private var weekdayLabels: some View {
         let symbols = calendar.shortStandaloneWeekdaySymbols
@@ -182,24 +217,21 @@ private struct DayCell: View {
     private static let opacities: [Double] = [0, 0.35, 0.55, 0.78, 1]
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
         let strength = ActivityColors.strength.opacity(Self.opacities[ActivityHeatmap.strengthLevel(sets: day.strengthSets)])
         let run = ActivityColors.run.opacity(Self.opacities[ActivityHeatmap.runLevel(meters: day.runMeters)])
 
         Group {
             switch day.kind {
             case .none:
-                shape.fill(Color(.tertiarySystemFill))
+                shape.fill(Color(.quaternarySystemFill))
             case .strength:
                 shape.fill(strength)
             case .run:
                 shape.fill(run)
             case .both:
-                shape.fill(run)
-                    .overlay {
-                        TopLeftTriangle().fill(strength)
-                    }
-                    .clipShape(shape)
+                // Kraft und Laufen an einem Tag: der Markenverlauf von Blau zu Grün.
+                shape.fill(LinearGradient(colors: [strength, run], startPoint: .topLeading, endPoint: .bottomTrailing))
             }
         }
         .overlay {
@@ -207,16 +239,5 @@ private struct DayCell: View {
                 shape.strokeBorder(Color.primary, lineWidth: 1.5)
             }
         }
-    }
-}
-
-private struct TopLeftTriangle: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }

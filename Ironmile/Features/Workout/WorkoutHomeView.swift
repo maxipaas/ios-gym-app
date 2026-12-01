@@ -81,40 +81,30 @@ struct WorkoutHomeView: View {
                 Button {
                     appState.presentedWorkout = active
                 } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(active.title)
-                                .font(.headline)
-                                .foregroundStyle(Color.primary)
-                            Text("Läuft seit \(Text(active.startedAt, style: .timer))")
-                                .font(.subheadline)
-                                .foregroundStyle(Color.secondary)
-                                .monospacedDigit()
-                        }
-                        Spacer()
-                        Text("Fortsetzen")
-                            .font(.subheadline.weight(.semibold))
-                    }
+                    StartHero(
+                        title: active.title,
+                        subtitle: Text("Läuft seit \(Text(active.startedAt, style: .timer))"),
+                        systemImage: "arrow.forward"
+                    )
                 }
+                .buttonStyle(PressScaleStyle())
+                .accessibilityLabel("\(active.title) fortsetzen")
             } else {
                 if let plan = PlanService.currentPlan(plans, sessions: sessions),
                    let day = PlanService.nextDay(in: plan, sessions: sessions),
                    !(day.exercises ?? []).isEmpty {
+                    let count = day.exercises?.count ?? 0
                     Button {
                         appState.presentedWorkout = WorkoutService.start(from: day, in: context)
                     } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "play.fill")
-                                .font(.headline)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(day.name)
-                                    .font(.headline)
-                                Text("Als Nächstes · \(plan.name)")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.secondary)
-                            }
-                        }
+                        StartHero(
+                            title: day.name,
+                            subtitle: Text("\(plan.name) · \(count == 1 ? "1 Übung" : "\(count) Übungen")"),
+                            systemImage: "play.fill"
+                        )
                     }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityLabel("\(day.name) starten")
                 }
                 Button {
                     appState.presentedWorkout = WorkoutService.startEmpty(in: context)
@@ -147,6 +137,35 @@ struct WorkoutHomeView: View {
             calendar.dateInterval(of: .month, for: session.startedAt)?.start ?? session.startedAt
         }
         return grouped.keys.sorted(by: >).map { ($0, grouped[$0] ?? []) }
+    }
+}
+
+/// Großer Startbereich: Name des nächsten Trainings links, der Start-Knopf rechts.
+private struct StartHero: View {
+    let title: String
+    let subtitle: Text
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.title2.weight(.bold))
+                    .fontDesign(.rounded)
+                    .foregroundStyle(Color.primary)
+                subtitle
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 12)
+            StartOrb(tint: Brand.blue, size: 60) {
+                Image(systemName: systemImage)
+                    .font(.title2.weight(.semibold))
+            }
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, 12)
     }
 }
 

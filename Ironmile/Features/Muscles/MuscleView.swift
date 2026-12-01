@@ -38,11 +38,9 @@ struct MuscleView: View {
 
             switch mode {
             case .volume:
-                ForEach(MuscleFamily.allCases) { family in
-                    Section(family.displayName) {
-                        ForEach(MuscleGroup.allCases.filter { $0.family == family }) { muscle in
-                            MuscleVolumeRow(name: muscle.displayName, sets: report.sets(for: muscle), target: report.target)
-                        }
+                Section("Sätze pro Muskel") {
+                    ForEach(MuscleFamily.allCases.flatMap { family in MuscleGroup.allCases.filter { $0.family == family } }) { muscle in
+                        MuscleVolumeRow(name: muscle.displayName, sets: report.sets(for: muscle), target: report.target)
                     }
                 }
             case .recovery:
@@ -86,24 +84,20 @@ struct MuscleOverviewRow: View {
     let report: MuscleReport
 
     var body: some View {
-        HStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             BodyDiagramPair(showsLabels: false) { MuscleColors.volume(sets: report.sets(for: $0)) }
-                .frame(width: 112, height: 116)
-            VStack(alignment: .leading, spacing: 6) {
+                .frame(height: 190)
+            VStack(alignment: .leading, spacing: 4) {
                 Text("\(report.trainedMuscleCount) von \(MuscleGroup.allCases.count) Muskeln trainiert")
                     .font(.headline)
-                if !report.readyFamilies.isEmpty {
-                    Text("Heute gut trainierbar: " + report.readyFamilies.prefix(3).map(\.displayName).joined(separator: ", "))
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                } else {
-                    Text("Alle Muskelgruppen erholen sich noch.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                }
+                Text(report.readyFamilies.isEmpty
+                     ? "Alle Muskelgruppen erholen sich noch."
+                     : "Heute gut trainierbar: " + report.readyFamilies.prefix(3).map(\.displayName).joined(separator: ", "))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 10)
     }
 }
 

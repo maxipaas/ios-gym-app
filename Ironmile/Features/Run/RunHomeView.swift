@@ -53,15 +53,23 @@ struct RunHomeView: View {
             Button {
                 tracker.isPresented = true
             } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: tracker.isActive ? "location.fill" : "play.fill")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .frame(width: 52, height: 52)
-                        .background(RunColors.run, in: .circle)
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(spacing: 18) {
+                    StartOrb(tint: RunColors.run, size: 116, pulses: true) {
+                        if tracker.isActive {
+                            Image(systemName: tracker.state == .paused ? "pause.fill" : "location.fill")
+                                .font(.largeTitle.weight(.semibold))
+                                .symbolEffect(.pulse, isActive: tracker.state != .paused)
+                        } else {
+                            Text("Los")
+                                .font(.title.weight(.heavy))
+                                .fontDesign(.rounded)
+                        }
+                    }
+                    .accessibilityHidden(true)
+
+                    VStack(spacing: 4) {
                         Text(tracker.isActive ? (tracker.state == .paused ? "Lauf pausiert" : "Lauf läuft") : "Lauf starten")
-                            .font(.headline)
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(Color.primary)
                         if tracker.isActive {
                             TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -71,14 +79,18 @@ struct RunHomeView: View {
                             .font(.subheadline)
                             .foregroundStyle(Color.secondary)
                         } else {
-                            Text("GPS-Aufzeichnung mit Pace und Kilometerzeiten")
+                            Text("GPS mit Pace und Kilometerzeiten")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.secondary)
                         }
                     }
                 }
-                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 30)
+                .padding(.bottom, 18)
             }
+            .buttonStyle(PressScaleStyle())
+            .sensoryFeedback(.impact(weight: .medium), trigger: tracker.isPresented) { _, shown in shown }
         }
     }
 
@@ -181,20 +193,24 @@ struct RunHomeView: View {
         let bests = RunMath.personalBests(runs.map { RunSample(date: $0.startedAt, distance: $0.distance, duration: $0.duration, route: $0.route) })
         if !bests.isEmpty {
             Section("Bestzeiten") {
-                ForEach(bests) { best in
-                    HStack {
-                        Text(best.name)
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 1) {
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 22) {
+                    ForEach(bests) { best in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(best.name)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(RunColors.run)
                             Text(RunMath.formatDuration(best.time))
-                                .fontWeight(.semibold)
+                                .font(.title2.weight(.bold))
+                                .fontDesign(.rounded)
+                                .monospacedDigit()
                             Text(best.date.formatted(.dateTime.day().month(.abbreviated).year()))
                                 .font(.caption)
                                 .foregroundStyle(Color.secondary)
                         }
-                        .monospacedDigit()
+                        .accessibilityElement(children: .combine)
                     }
                 }
+                .padding(.vertical, 10)
             }
         }
     }

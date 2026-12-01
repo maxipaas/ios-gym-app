@@ -42,7 +42,7 @@ struct WorkoutDetailView: View {
                                 .monospacedDigit()
                             Spacer()
                             if let estimate = OneRepMax.estimate(set.sample) {
-                                Text("e1RM \(KgFormat.string(estimate.rounded()))")
+                                Text("Max \(KgFormat.string(estimate.rounded()))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()

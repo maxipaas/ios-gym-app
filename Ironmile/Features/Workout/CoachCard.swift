@@ -139,7 +139,10 @@ struct CoachHighlightRow: View {
                     .foregroundStyle(Color.secondary)
             }
             Spacer()
-            Label(isIncrease ? "Mehr Gewicht" : "Stagniert", systemImage: item.suggestion.symbol)
+            HStack(spacing: 4) {
+                Image(systemName: item.suggestion.symbol)
+                Text(isIncrease ? "Mehr Gewicht" : "Stagniert")
+            }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(isIncrease ? AnyShapeStyle(.white) : AnyShapeStyle(Color.orange))
                 .padding(.horizontal, 10)

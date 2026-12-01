@@ -8,7 +8,7 @@ struct StrengthProgressSections: View {
     let weightStep: Double
 
     enum Metric: String, CaseIterable, Identifiable {
-        case oneRepMax = "Geschätztes 1RM"
+        case oneRepMax = "Maximalkraft"
         case topWeight = "Schwerstes Gewicht"
         case volume = "Volumen"
 
@@ -16,7 +16,7 @@ struct StrengthProgressSections: View {
 
         var short: String {
             switch self {
-            case .oneRepMax: "1RM"
+            case .oneRepMax: "Max"
             case .topWeight: "Top-Gewicht"
             case .volume: "Volumen"
             }
@@ -90,7 +90,7 @@ struct StrengthProgressSections: View {
                     .foregroundStyle(Color.secondary)
             }
         } header: {
-            Text("Prognose 1RM")
+            Text("Prognose Maximalkraft")
         } footer: {
             if forecast != nil {
                 Text("Aus deinen letzten 12 Wochen, neuere Trainings zählen stärker. Mehr als 1,5 % pro Woche gilt als unrealistisch und wird gedeckelt.")
@@ -108,7 +108,7 @@ struct StrengthProgressSections: View {
             } header: {
                 Text("Maximalgewicht je Wiederholungen")
             } footer: {
-                Text("Geschätzt aus deinem aktuellen 1RM. Für Arbeitssätze mit 1–2 Wdh. Reserve etwa 5–10 % abziehen.")
+                Text("Geschätzt aus deiner aktuellen Maximalkraft. Für Arbeitssätze mit 1–2 Wdh. Reserve etwa 5–10 % abziehen.")
             }
         }
     }

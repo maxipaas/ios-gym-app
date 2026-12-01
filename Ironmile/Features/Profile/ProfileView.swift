@@ -25,8 +25,22 @@ struct ProfileView: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent("Trainings", value: "\(sessions.filter(\.isFinished).count)")
-                    LabeledContent("Übungen", value: "\(exercises.count)")
+                    HStack(spacing: 16) {
+                        AppMarkTile()
+                            .frame(width: 60, height: 60)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Ironmile")
+                                .font(.title2.weight(.bold))
+                                .fontDesign(.rounded)
+                            let finished = sessions.filter(\.isFinished).count
+                            Text("\(finished == 1 ? "1 Training" : "\(finished) Trainings") · \(exercises.count) Übungen")
+                                .font(.subheadline)
+                                .foregroundStyle(Color.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                    .padding(.vertical, 6)
+                    .accessibilityElement(children: .combine)
                 }
 
                 Section("Darstellung") {
