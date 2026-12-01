@@ -47,7 +47,7 @@ struct RunHomeView: View {
                 }
                 .glassRows()
             }
-            .glassListBackground(tint: Brand.green, secondary: Color.teal)
+            .glassListBackground()
             .navigationTitle("Laufen")
             .navigationDestination(for: Run.self) { RunDetailView(run: $0) }
         }

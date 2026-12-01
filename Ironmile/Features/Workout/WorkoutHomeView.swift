@@ -55,7 +55,7 @@ struct WorkoutHomeView: View {
                 }
                 .glassRows()
             }
-            .glassListBackground(tint: Brand.blue, secondary: Brand.green)
+            .glassListBackground()
             .navigationTitle("Training")
             .navigationDestination(for: WorkoutSession.self) { session in
                 WorkoutDetailView(session: session) { template in
@@ -67,6 +67,12 @@ struct WorkoutHomeView: View {
                 }
             }
             .toolbar {
+                if #available(iOS 26.0, *) {
+                    ToolbarItem(placement: .topBarLeading) { logo }
+                        .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { logo }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         ExerciseLibraryView()
@@ -76,6 +82,18 @@ struct WorkoutHomeView: View {
                 }
             }
         }
+    }
+
+    private var hasNextPlanDay: Bool {
+        guard let plan = PlanService.currentPlan(plans, sessions: sessions),
+              let day = PlanService.nextDay(in: plan, sessions: sessions) else { return false }
+        return !(day.exercises ?? []).isEmpty
+    }
+
+    private var logo: some View {
+        BrandMark()
+            .frame(width: 30, height: 30)
+            .accessibilityLabel("Ironmile")
     }
 
     @ViewBuilder
@@ -110,11 +128,25 @@ struct WorkoutHomeView: View {
                     .buttonStyle(PressScaleStyle())
                     .accessibilityLabel("\(day.name) starten")
                 }
-                Button {
-                    appState.presentedWorkout = WorkoutService.startEmpty(in: context)
-                } label: {
-                    Label("Leeres Training starten", systemImage: "plus")
-                        .font(plans.isEmpty ? .headline : .body)
+                if hasNextPlanDay {
+                    Button {
+                        appState.presentedWorkout = WorkoutService.startEmpty(in: context)
+                    } label: {
+                        Label("Leeres Training starten", systemImage: "plus")
+                    }
+                } else {
+                    // Ohne Plan bleibt der große Start-Knopf, er startet ein freies Training.
+                    Button {
+                        appState.presentedWorkout = WorkoutService.startEmpty(in: context)
+                    } label: {
+                        StartHero(
+                            title: "Training starten",
+                            subtitle: Text("Übungen frei wählen"),
+                            systemImage: "play.fill"
+                        )
+                    }
+                    .buttonStyle(PressScaleStyle())
+                    .accessibilityLabel("Leeres Training starten")
                 }
             }
         }

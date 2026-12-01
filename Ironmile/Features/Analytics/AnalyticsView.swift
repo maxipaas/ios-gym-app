@@ -38,7 +38,7 @@ struct AnalyticsView: View {
                 }
                 .glassRows()
             }
-            .glassListBackground(tint: Brand.blue, secondary: Color.purple)
+            .glassListBackground()
             .navigationTitle("Analyse")
             .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
             .navigationDestination(for: AnalyticsRoute.self) { route in

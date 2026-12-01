@@ -83,7 +83,7 @@ struct ExerciseDetailView: View {
             }
             .glassRows()
         }
-        .glassListBackground(tint: Brand.blue, secondary: Brand.green)
+        .glassListBackground()
         .navigationTitle(exercise.name)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

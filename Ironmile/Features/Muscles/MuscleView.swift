@@ -70,7 +70,7 @@ struct MuscleView: View {
             }
             .glassRows()
         }
-        .glassListBackground(tint: Brand.blue, secondary: Color.indigo)
+        .glassListBackground()
         .navigationTitle("Muskeln")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -112,7 +112,7 @@ struct ProfileView: View {
                 }
                 .glassRows()
             }
-            .glassListBackground(tint: Brand.blue, secondary: Brand.green)
+            .glassListBackground()
             .navigationTitle("Profil")
             .fileExporter(
                 isPresented: $exporting,

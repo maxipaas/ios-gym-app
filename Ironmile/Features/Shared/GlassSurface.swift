@@ -31,20 +31,25 @@ struct AmbientBackground: View {
     }
 }
 
-/// Zeilenhintergrund aus mattiertem Glas.
+/// Zeilenhintergrund aus Glas. Ab iOS 26 echtes Liquid Glass, das das Licht
+/// dahinter bricht, vorher ein dünnes Material.
 struct GlassCardFill: View {
     var body: some View {
-        Rectangle()
-            .fill(.regularMaterial)
-            .overlay(Color(.secondarySystemGroupedBackground).opacity(0.25))
+        if #available(iOS 26.0, *) {
+            Color.clear
+                .glassEffect(.regular.tint(Color.white.opacity(0.02)), in: .rect)
+        } else {
+            Rectangle()
+                .fill(.thinMaterial)
+        }
     }
 }
 
 extension View {
     /// Liste auf leuchtendem Hintergrund. Die Zeilen bekommen ihr Glas über `glassRows()`.
-    func glassListBackground(tint: Color, secondary: Color) -> some View {
+    func glassListBackground() -> some View {
         scrollContentBackground(.hidden)
-            .background { AmbientBackground(tint: tint, secondary: secondary) }
+            .background { AmbientBackground(tint: Brand.blue, secondary: .indigo) }
     }
 
     func glassRows() -> some View {

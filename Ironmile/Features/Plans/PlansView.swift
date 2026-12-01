@@ -31,7 +31,7 @@ struct PlansView: View {
                 }
                 .glassRows()
             }
-            .glassListBackground(tint: Brand.blue, secondary: Color.indigo)
+            .glassListBackground()
             .overlay {
                 if plans.isEmpty {
                     ContentUnavailableView {
