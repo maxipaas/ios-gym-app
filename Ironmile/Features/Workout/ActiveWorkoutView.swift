@@ -23,6 +23,9 @@ struct ActiveWorkoutView: View {
                 headerSection
 
                 let entries = session.sortedEntries
+                if entries.isEmpty {
+                    emptyState
+                }
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     EntrySection(
                         entry: entry,
@@ -42,15 +45,26 @@ struct ActiveWorkoutView: View {
                         showingPicker = true
                     } label: {
                         Label("Übung hinzufügen", systemImage: "plus")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .foregroundStyle(Brand.blue)
+                            .background(Brand.blue.opacity(0.14), in: .capsule)
+                            .contentShape(.capsule)
                     }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
 
                 Section("Notiz") {
                     TextField("Wie lief’s?", text: $session.notes, axis: .vertical)
                         .lineLimit(1...5)
+                        .glassRows()
                 }
             }
             .listStyle(.insetGrouped)
+            .listSectionSpacing(20)
+            .glassListBackground()
             .scrollDismissesKeyboard(.interactively)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -80,13 +94,15 @@ struct ActiveWorkoutView: View {
             .sheet(item: $plateWeight) { request in
                 PlateCalculatorView(initialWeight: request.weight)
             }
-            .confirmationDialog("Training beenden?", isPresented: $showingFinish, titleVisibility: .visible) {
-                Button("Beenden") {
-                    restTimer.stop()
-                    WorkoutService.finish(session, in: context)
-                    dismiss()
+            .confirmationDialog(isEmptyWorkout ? "Leeres Training verwerfen?" : "Training beenden?", isPresented: $showingFinish, titleVisibility: .visible) {
+                if !isEmptyWorkout {
+                    Button("Beenden") {
+                        restTimer.stop()
+                        WorkoutService.finish(session, in: context)
+                        dismiss()
+                    }
                 }
-                Button("Training verwerfen", role: .destructive) {
+                Button(isEmptyWorkout ? "Verwerfen" : "Training verwerfen", role: .destructive) {
                     restTimer.stop()
                     dismiss()
                     WorkoutService.discardAfterDismiss(session, in: context)
@@ -94,39 +110,79 @@ struct ActiveWorkoutView: View {
                 Button("Weiter trainieren", role: .cancel) {}
             } message: {
                 let open = WorkoutService.openSetCount(in: session)
-                if open > 0 {
+                if isEmptyWorkout {
+                    Text("Du hast noch keinen Satz abgehakt.")
+                } else if open > 0 {
                     Text(open == 1 ? "1 nicht abgehakter Satz wird verworfen." : "\(open) nicht abgehakte Sätze werden verworfen.")
                 }
             }
         }
     }
 
+    private var isEmptyWorkout: Bool {
+        mode == .live && session.sortedEntries.flatMap(\.sortedSets).allSatisfy { !$0.isCompleted }
+    }
+
+    private var setProgress: (done: Int, total: Int) {
+        let sets = session.sortedEntries.flatMap(\.sortedSets).filter { $0.kind != .warmup }
+        return (sets.filter(\.isCompleted).count, sets.count)
+    }
+
     private var headerSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 TextField("Titel", text: $session.title)
-                    .font(.title2.weight(.bold))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
 
-                HStack {
+                Group {
                     if mode == .live {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Dauer")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(session.startedAt, style: .timer)
-                                .font(.title3.weight(.semibold))
-                                .fontDesign(.rounded)
-                                .monospacedDigit()
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(session.startedAt, style: .timer)
                     } else {
-                        StatView(label: "Datum", value: DateText.shortDay(session.startedAt))
+                        Text(DateText.shortDay(session.startedAt))
                     }
-                    StatView(label: "Sätze", value: "\(session.completedWorkingSets.count)")
-                    StatView(label: "Volumen", value: KgFormat.volume(session.totalVolume))
                 }
+                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityLabel(mode == .live ? "Dauer" : "Datum")
+
+                let progress = setProgress
+                HStack(alignment: .firstTextBaseline, spacing: 20) {
+                    HeroStat(label: "Sätze", value: "\(progress.done)", suffix: progress.total > 0 ? "/ \(progress.total)" : nil)
+                    HeroStat(label: "Volumen", value: KgFormat.volume(session.totalVolume), suffix: nil)
+                    Spacer(minLength: 0)
+                }
+
+                SetProgressBar(fraction: progress.total == 0 ? 0 : Double(progress.done) / Double(progress.total))
             }
-            .padding(.vertical, 4)
+            .padding(.top, 4)
+            .padding(.bottom, 6)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+        }
+    }
+
+    private var emptyState: some View {
+        Section {
+            VStack(spacing: 10) {
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(Brand.gradient)
+                    .padding(.bottom, 4)
+                Text("Bereit, wenn du es bist")
+                    .font(.headline)
+                Text("Füge deine erste Übung hinzu und hake jeden Satz ab, sobald er sitzt.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .padding(.horizontal, 12)
+            .glassRows()
         }
     }
 
@@ -172,6 +228,54 @@ struct RecordToast: Identifiable, Equatable {
     let exercise: String
     let kinds: [RecordKind]
     let set: String
+}
+
+/// Kennzahl im Kopf des Trainings: großer Wert, optional mit grauem Zusatz („/ 12“).
+private struct HeroStat: View {
+    let label: String
+    let value: String
+    let suffix: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(.title2.weight(.semibold))
+                    .contentTransition(.numericText())
+                if let suffix {
+                    Text(suffix)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fontDesign(.rounded)
+            .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Fortschritt der Arbeitssätze im Markenverlauf.
+private struct SetProgressBar: View {
+    let fraction: Double
+
+    var body: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.08))
+            .frame(height: 6)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(LinearGradient(colors: [Brand.blue, Brand.green], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(fraction > 0 ? 6 : 0, proxy.size.width * fraction))
+                }
+            }
+            .animation(.spring(duration: 0.5, bounce: 0.15), value: fraction)
+            .accessibilityHidden(true)
+    }
 }
 
 /// Kurzer Hinweis oben, wenn ein Satz einen Rekord bricht.
@@ -249,6 +353,7 @@ private struct EntrySection: View {
 
         Section {
             SetColumnsHeader(tracking: tracking)
+                .glassRows()
 
             ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
                 SetRowView(
@@ -257,16 +362,17 @@ private struct EntrySection: View {
                     previous: Self.previous(for: index, in: sets, from: previous),
                     tracking: tracking,
                     isRecord: !AnalyticsService.records(for: set, in: entry, previous: priorSets).isEmpty,
-                    onCompleted: {
-                        if startsRest && autoRestTimer {
-                            restTimer.start(seconds: entry.effectiveRestSeconds, exercise: entry.exercise?.name ?? "")
-                        }
-                        let kinds = AnalyticsService.records(for: set, in: entry, previous: priorSets)
-                        if !kinds.isEmpty {
-                            onRecord(RecordToast(exercise: entry.exercise?.name ?? "", kinds: kinds, set: setText(set, tracking: tracking)))
-                        }
-                    }
+                    onCompleted: { complete(set, tracking: tracking, priorSets: priorSets) }
                 )
+                .swipeActions(edge: .leading) {
+                    Button {
+                        withAnimation(.snappy) { WorkoutService.toggleCompleted(set) }
+                        if set.isCompleted { complete(set, tracking: tracking, priorSets: priorSets) }
+                    } label: {
+                        Label(set.isCompleted ? "Offen" : "Erledigt", systemImage: set.isCompleted ? "arrow.uturn.backward" : "checkmark")
+                    }
+                    .tint(set.isCompleted ? .gray : Brand.green)
+                }
                 .swipeActions {
                     Button(role: .destructive) {
                         WorkoutService.delete(set, in: context)
@@ -277,13 +383,25 @@ private struct EntrySection: View {
             }
 
             Button {
-                WorkoutService.addSet(to: entry, in: context)
+                withAnimation(.snappy) { _ = WorkoutService.addSet(to: entry, in: context) }
             } label: {
                 Label("Satz hinzufügen", systemImage: "plus")
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Brand.blue)
             }
+            .glassRows()
         } header: {
             header(previous: previous, tracking: tracking, coach: coachSuggestion)
+        }
+    }
+
+    private func complete(_ set: SetEntry, tracking: TrackingType, priorSets: [SetSample]) {
+        if startsRest && autoRestTimer {
+            restTimer.start(seconds: entry.effectiveRestSeconds, exercise: entry.exercise?.name ?? "")
+        }
+        let kinds = AnalyticsService.records(for: set, in: entry, previous: priorSets)
+        if !kinds.isEmpty {
+            onRecord(RecordToast(exercise: entry.exercise?.name ?? "", kinds: kinds, set: setText(set, tracking: tracking)))
         }
     }
 
@@ -295,11 +413,27 @@ private struct EntrySection: View {
 
     private func header(previous: [SetEntry], tracking: TrackingType, coach: CoachSuggestion?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 10) {
                 Text(entry.exercise?.name ?? "Unbekannte Übung")
-                    .font(.headline)
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(Color.primary)
-                Spacer()
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                let working = entry.sortedSets.filter { $0.kind != .warmup }
+                if !working.isEmpty {
+                    let done = working.filter(\.isCompleted).count
+                    Text("\(done)/\(working.count)")
+                        .font(.caption.weight(.semibold))
+                        .fontDesign(.rounded)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(done == working.count ? Brand.green : Color.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background((done == working.count ? Brand.green : Color.primary).opacity(0.12), in: .capsule)
+                        .animation(.snappy, value: done)
+                        .accessibilityLabel("\(done) von \(working.count) Sätzen")
+                }
                 entryMenu
             }
             if entry.supersetGroup != nil || entry.targetText != nil {
@@ -371,9 +505,11 @@ private struct EntrySection: View {
                 Label("Übung entfernen", systemImage: "trash")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .imageScale(.large)
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
                 .foregroundStyle(Color.secondary)
+                .frame(width: 32, height: 32)
+                .background(Color.primary.opacity(0.08), in: .circle)
         }
         .accessibilityLabel("Optionen")
     }
@@ -439,10 +575,12 @@ private struct SetRowView: View {
                 }
             } label: {
                 Text(label)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.bold))
+                    .fontDesign(.rounded)
                     .monospacedDigit()
                     .foregroundStyle(set.kind == .working ? Color.primary : Color.orange)
-                    .frame(width: SetColumns.label, height: 32)
+                    .frame(width: SetColumns.label, height: SetColumns.label)
+                    .background((set.kind == .working ? Color.primary : Color.orange).opacity(0.1), in: .circle)
             }
 
             Button {
@@ -483,22 +621,40 @@ private struct SetRowView: View {
                 withAnimation(.snappy) { WorkoutService.toggleCompleted(set) }
                 if set.isCompleted { onCompleted() }
             } label: {
-                Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(set.isCompleted ? Color.green : Color.secondary)
-                    .frame(width: SetColumns.check)
+                ZStack {
+                    Circle()
+                        .strokeBorder(Color.secondary.opacity(0.5), lineWidth: 2)
+                        .opacity(set.isCompleted ? 0 : 1)
+                    Circle()
+                        .fill(Brand.green)
+                        .scaleEffect(set.isCompleted ? 1 : 0.4)
+                        .opacity(set.isCompleted ? 1 : 0)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .scaleEffect(set.isCompleted ? 1 : 0.4)
+                        .opacity(set.isCompleted ? 1 : 0)
+                }
+                .frame(width: SetColumns.check, height: SetColumns.check)
+                .animation(.spring(duration: 0.35, bounce: 0.45), value: set.isCompleted)
             }
             .buttonStyle(.borderless)
             .sensoryFeedback(.success, trigger: set.isCompleted) { _, isDone in isDone }
             .accessibilityLabel(set.isCompleted ? "Satz erledigt" : "Satz abhaken")
         }
-        .listRowBackground(set.isCompleted ? Color.green.opacity(0.12) : Color(.secondarySystemGroupedBackground))
+        .listRowBackground(
+            GlassCardFill()
+                .overlay(Brand.green.opacity(set.isCompleted ? 0.1 : 0))
+                .animation(.snappy, value: set.isCompleted)
+        )
     }
 }
 
 private extension View {
     func inputBackground() -> some View {
-        padding(.vertical, 6)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8))
+        font(.body.weight(.semibold))
+            .fontDesign(.rounded)
+            .padding(.vertical, 8)
+            .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 10, style: .continuous))
     }
 }
