@@ -24,6 +24,13 @@ enum Prefs {
     static let heightCm = "profile.heightCm"
     static let activity = "profile.activity"
     static let goalRate = "profile.goalRate"
+    static let fallbackWeight = "profile.fallbackWeight"
+    static let bodyFat = "profile.bodyFat"
+    static let dailyActivity = "profile.dailyActivity"
+    static let strengthSessions = "profile.strengthSessions"
+    static let strengthMinutes = "profile.strengthMinutes"
+    static let runKm = "profile.runKm"
+    static let calorieSetupDone = "profile.calorieSetupDone"
 
     static let defaultPlates = "25,20,15,10,5,2.5,1.25"
 

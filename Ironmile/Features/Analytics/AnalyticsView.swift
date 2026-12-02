@@ -7,9 +7,7 @@ struct AnalyticsView: View {
     @Query(sort: \WorkoutSession.startedAt) private var sessions: [WorkoutSession]
     @Query private var exercises: [Exercise]
     @Query(sort: \BodyWeightEntry.date) private var weights: [BodyWeightEntry]
-    @AppStorage("profile.fallbackWeight") private var fallbackWeight = 80.0
     @AppStorage(Prefs.coachEnabled) private var coachEnabled = false
-    private var profile = CalorieProfile()
 
     @State private var weekMetric: WeekMetric = .workouts
     @State private var addingWeight = false
@@ -126,8 +124,6 @@ struct AnalyticsView: View {
 
     private var bodySection: some View {
         let summary = WeightTrend.summary(weights.map(\.sample))
-        let weight = summary.map { ($0.trend * 10).rounded() / 10 } ?? fallbackWeight
-        let calories = CalorieCalculator.calculate(profile.input(weight: weight))
         let recent = WeightTrend.points(weights.map(\.sample)).filter { ChartRange.month.contains($0.date) }
 
         return Section("Körper") {
@@ -179,15 +175,7 @@ struct AnalyticsView: View {
                 Label("Gewicht eintragen", systemImage: "plus")
             }
 
-            NavigationLink {
-                CalorieCalculatorView()
-            } label: {
-                LabeledContent("Kalorienbedarf") {
-                    Text("\(NumberText.kcal(calories.target)) kcal")
-                        .monospacedDigit()
-                }
-                .foregroundStyle(Color.primary)
-            }
+            CalorieEntryRow()
         }
     }
 

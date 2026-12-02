@@ -106,11 +106,16 @@ public enum CalorieCalculator {
     public static func calculate(_ input: CalorieInput) -> CalorieResult {
         let bmr = bmr(sex: input.sex, weight: input.weight, heightCm: input.heightCm, age: input.age)
         let maintenance = bmr * input.activity.factor
-        let adjustment = input.weeklyChange * WeightTrend.kcalPerKg / 7
+        return result(bmr: bmr, maintenance: maintenance, weight: input.weight, weeklyChange: input.weeklyChange)
+    }
+
+    /// Ziel und Makros aus Grund- und Gesamtumsatz.
+    static func result(bmr: Double, maintenance: Double, weight: Double, weeklyChange: Double) -> CalorieResult {
+        let adjustment = weeklyChange * WeightTrend.kcalPerKg / 7
         let target = maintenance + adjustment
 
-        let protein = input.weight * proteinPerKg
-        let fat = max(input.weight * minFatPerKg, target * fatEnergyShare / 9)
+        let protein = weight * proteinPerKg
+        let fat = max(weight * minFatPerKg, target * fatEnergyShare / 9)
         let carbs = max(0, (target - protein * 4 - fat * 9) / 4)
 
         return CalorieResult(

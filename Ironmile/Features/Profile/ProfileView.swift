@@ -44,6 +44,12 @@ struct ProfileView: View {
                         .accessibilityElement(children: .combine)
                     }
 
+                    Section {
+                        CalorieEntryRow()
+                    } header: {
+                        Text("Ernährung")
+                    }
+
                     Section("Darstellung") {
                         Picker("Erscheinungsbild", selection: $appearance) {
                             ForEach(Appearance.allCases) { Text($0.title).tag($0) }

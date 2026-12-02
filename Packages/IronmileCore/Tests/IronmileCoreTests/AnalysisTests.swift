@@ -124,3 +124,41 @@ struct RecordTimelineTests {
         #expect(PRDetector.timeline(sessions).isEmpty)
     }
 }
+
+@Suite("Geführter Kalorienrechner")
+struct EnergyProfileTests {
+    private func profile(bodyFat: Double? = nil, sessions: Int = 0, km: Double = 0, change: Double = 0) -> EnergyProfile {
+        EnergyProfile(
+            sex: .male, age: 30, heightCm: 180, weight: 80, bodyFatPercent: bodyFat,
+            daily: .desk, strengthSessionsPerWeek: sessions, strengthMinutesPerSession: 60,
+            runKmPerWeek: km, weeklyChange: change
+        )
+    }
+
+    @Test func withoutSportMatchesDeskPAL() {
+        let breakdown = CalorieCalculator.calculate(profile())
+        #expect(breakdown.bmr == 1780)
+        #expect(abs(breakdown.maintenance - 1780 * 1.2) < 0.01)
+        #expect(breakdown.training == 0)
+        #expect(!breakdown.usesLeanMass)
+    }
+
+    @Test func trainingAddsPerDay() {
+        let breakdown = CalorieCalculator.calculate(profile(sessions: 4, km: 21))
+        // 4 h × 4 MET × 80 kg / 7 und 21 km × 0,9 × 80 kg / 7
+        #expect(abs(breakdown.strength - 182.86) < 0.01)
+        #expect(abs(breakdown.running - 216) < 0.01)
+        #expect(abs(breakdown.result.maintenance - breakdown.maintenance) < 0.01)
+    }
+
+    @Test func bodyFatUsesKatchMcArdle() {
+        let breakdown = CalorieCalculator.calculate(profile(bodyFat: 15))
+        #expect(breakdown.usesLeanMass)
+        #expect(abs(breakdown.bmr - (370 + 21.6 * 68)) < 0.01)
+    }
+
+    @Test func goalShiftsTarget() {
+        let breakdown = CalorieCalculator.calculate(profile(sessions: 3, change: -0.5))
+        #expect(abs(breakdown.result.target - (breakdown.maintenance - 550)) < 0.01)
+    }
+}
