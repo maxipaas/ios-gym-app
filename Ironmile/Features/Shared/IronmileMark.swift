@@ -99,9 +99,12 @@ struct IronmileWordmark: View {
                 lockup(reportsFrame: true)
                     .hidden()
                     .overlay {
+                        // Die Neigung ragt rechts über den Rahmen hinaus, daher etwas Luft,
+                        // sonst schneidet der Verlauf das „e“ ab.
                         Rectangle()
                             .fill(Brand.gradient)
-                            .mask { lockup(reportsFrame: false) }
+                            .padding(.horizontal, -fontSize * 0.3)
+                            .mask { lockup(reportsFrame: false).fixedSize() }
                     }
             } else {
                 lockup(reportsFrame: true)
