@@ -8,6 +8,7 @@ struct WorkoutHomeView: View {
     @Query private var runs: [Run]
     @Query(sort: \Plan.createdAt) private var plans: [Plan]
     @Environment(AppState.self) private var appState
+    @Environment(LaunchHandoff.self) private var launchHandoff
 
     private var active: WorkoutSession? { sessions.first { !$0.isFinished } }
     private var finished: [WorkoutSession] { sessions.filter(\.isFinished) }
@@ -57,6 +58,8 @@ struct WorkoutHomeView: View {
             }
             .glassListBackground()
             .navigationTitle("Training")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             .navigationDestination(for: WorkoutSession.self) { session in
                 WorkoutDetailView(session: session) { template in
                     if let active {
@@ -90,10 +93,19 @@ struct WorkoutHomeView: View {
         return !(day.exercises ?? []).isEmpty
     }
 
+    /// Wortmarke statt Titel. Beim Start landet das Startlogo auf ihrem „I“,
+    /// erst dann schiebt sich der Schriftzug heraus.
     private var logo: some View {
-        BrandMark()
-            .frame(width: 30, height: 30)
-            .accessibilityLabel("Ironmile")
+        let landed = launchHandoff.stage == .landed
+        return IronmileWordmark(
+            size: 28,
+            fill: .brand,
+            revealed: landed,
+            showsMark: landed,
+            onMarkFrame: { launchHandoff.reportMarkFrame($0) }
+        )
+        .animation(.spring(duration: 0.5, bounce: 0.2), value: landed)
+        .fixedSize()
     }
 
     @ViewBuilder

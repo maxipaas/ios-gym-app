@@ -7,6 +7,7 @@ struct IronmileApp: App {
     let container: ModelContainer
     @AppStorage(Prefs.appearance) private var appearance = Appearance.dark
     @State private var showsSplash = true
+    @State private var launchHandoff = LaunchHandoff()
 
     init() {
         do {
@@ -32,6 +33,7 @@ struct IronmileApp: App {
                         .transition(.identity)
                 }
             }
+            .environment(launchHandoff)
             .preferredColorScheme(appearance.colorScheme)
         }
         .modelContainer(container)

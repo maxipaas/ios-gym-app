@@ -1,83 +1,88 @@
 import SwiftUI
 
-/// Übergang vom schwarzen Startbild in die App: Das Logo blendet ein, ein Lichtschein
-/// läuft darüber, dann zoomt es nach vorne weg und gibt die App frei.
+/// Übergang vom Startbild in die App: Das Logo steht kurz auf Schwarz wie das
+/// System-Startbild, holt Schwung und fliegt in die Wortmarke oben im Training-Tab.
 struct SplashView: View {
     let onFinished: () -> Void
 
-    private enum Phase { case hidden, still, shine, exit }
-    @State private var phase: Phase = .hidden
+    @Environment(LaunchHandoff.self) private var handoff
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Gleiche Größe wie `LaunchMark` im Startbild, damit der Wechsel nicht springt.
     private let markSize: CGFloat = 120
 
+    @State private var windUp = false
+    @State private var flyX = false
+    @State private var flyY = false
+    @State private var backdropGone = false
+    @State private var streak = false
+
     var body: some View {
-        ZStack {
-            Color("LaunchBackground")
-                .ignoresSafeArea()
+        GeometryReader { proxy in
+            let window = proxy.frame(in: .global)
+            let start = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let target = targetFrame(in: window, size: proxy.size)
+            let end = CGPoint(x: target.midX, y: target.midY)
+            let landedScale = target.width / markSize
 
-            BrandMark()
-                .frame(width: markSize, height: markSize)
-                .overlay { shine }
-                .scaleEffect(markScale)
-                .opacity(phase == .hidden || phase == .exit ? 0 : 1)
-                .blur(radius: phase == .exit ? 6 : 0)
+            ZStack {
+                Color("LaunchBackground")
+                    .opacity(backdropGone ? 0 : 1)
 
-            Text("Ironmile")
-                .font(.title2.weight(.bold))
-                .fontDesign(.rounded)
-                .foregroundStyle(.white)
-                .offset(y: markSize / 2 + 34)
-                .opacity(phase == .shine ? 1 : 0)
-                .offset(y: phase == .shine ? 0 : 8)
+                BrandMark()
+                    .frame(width: markSize, height: markSize)
+                    .scaleEffect(flyY ? landedScale : (windUp ? 1.08 : 1))
+                    .blur(radius: streak ? 3 : 0)
+                    .position(
+                        x: flyX ? end.x : start.x,
+                        y: flyY ? end.y : start.y + (windUp ? 10 : 0)
+                    )
+            }
         }
-        .opacity(phase == .exit ? 0 : 1)
-        .allowsHitTesting(phase != .exit)
+        .ignoresSafeArea()
+        .allowsHitTesting(!backdropGone)
         .task { await run() }
         .accessibilityHidden(true)
     }
 
-    /// Heller Streifen, der schräg über das Zeichen läuft.
-    private var shine: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            LinearGradient(
-                colors: [.clear, .white.opacity(0.85), .clear],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: width * 0.45)
-            .rotationEffect(.degrees(18))
-            .offset(x: phase == .hidden || phase == .still ? -width * 0.8 : width * 1.3)
+    /// Zielrahmen im eigenen Koordinatenraum. Ohne Meldung der Wortmarke fliegt
+    /// das Logo an die Stelle, an der sie normalerweise steht.
+    private func targetFrame(in window: CGRect, size: CGSize) -> CGRect {
+        if let frame = handoff.markFrame {
+            return frame.offsetBy(dx: -window.minX, dy: -window.minY)
         }
-        .mask(IronmileMark())
-        .allowsHitTesting(false)
-    }
-
-    private var markScale: CGFloat {
-        switch phase {
-        case .hidden: 0.8
-        case .still: 1
-        case .shine: 0.94
-        case .exit: 9
-        }
+        return CGRect(x: 20, y: 64, width: 24, height: 24)
     }
 
     private func run() async {
+        // Das Logo steht erst ruhig, so wie es das System-Startbild zeigt.
+        try? await Task.sleep(for: .milliseconds(450))
+
         if reduceMotion {
-            phase = .still
-            try? await Task.sleep(for: .milliseconds(500))
-            withAnimation(.easeOut(duration: 0.3)) { phase = .exit }
+            withAnimation(.easeOut(duration: 0.3)) { backdropGone = true }
+            handoff.stage = .landed
             try? await Task.sleep(for: .milliseconds(300))
             onFinished()
             return
         }
-        withAnimation(.spring(duration: 0.55, bounce: 0.3)) { phase = .still }
-        try? await Task.sleep(for: .milliseconds(450))
-        withAnimation(.easeInOut(duration: 0.75)) { phase = .shine }
-        try? await Task.sleep(for: .milliseconds(850))
-        withAnimation(.easeIn(duration: 0.42)) { phase = .exit }
-        try? await Task.sleep(for: .milliseconds(420))
+
+        // Schwung holen: kurz größer und einen Hauch nach unten.
+        withAnimation(.easeInOut(duration: 0.18)) { windUp = true }
+        try? await Task.sleep(for: .milliseconds(180))
+
+        // Swoosh: Waagerecht zieht es früh nach links, senkrecht schießt es
+        // erst spät nach oben. So entsteht ein Bogen statt einer geraden Linie.
+        withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.62)) { flyX = true }
+        withAnimation(.timingCurve(0.55, 0, 0.25, 1, duration: 0.62)) { flyY = true }
+        withAnimation(.easeIn(duration: 0.12)) { streak = true }
+        withAnimation(.easeInOut(duration: 0.5).delay(0.1)) { backdropGone = true }
+        try? await Task.sleep(for: .milliseconds(260))
+        withAnimation(.easeOut(duration: 0.25)) { streak = false }
+        try? await Task.sleep(for: .milliseconds(360))
+
+        // Gelandet: Der Schriftzug schiebt sich aus dem „I“ heraus.
+        handoff.stage = .landed
+        try? await Task.sleep(for: .milliseconds(60))
         onFinished()
     }
 }

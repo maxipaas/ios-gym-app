@@ -69,3 +69,77 @@ struct AppMarkTile: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Wortmarke: Das Zeichen ist ein großes „I“, dahinter steht „ronmile“ kleiner und in
+/// derselben Neigung. Zeichen und Schrift teilen sich eine Füllung.
+/// `revealed` steuert, ob der Schriftzug hinter dem „I“ hervorgeschoben ist.
+struct IronmileWordmark: View {
+    enum Fill { case brand, blue, mono }
+
+    /// Höhe des „I“ in Punkt, der Schriftzug richtet sich danach.
+    var size: CGFloat = 28
+    var fill: Fill = .brand
+    var revealed = true
+    /// Während das Startlogo heranfliegt, bleibt das eigene Zeichen verborgen.
+    var showsMark = true
+    /// Meldet den Rahmen des Zeichens im Fenster, für die Startanimation.
+    var onMarkFrame: ((CGRect) -> Void)? = nil
+
+    /// Neigung des Zeichens (siehe `IronmileMark`), der Schriftzug übernimmt sie.
+    static let lean: CGFloat = 0.16
+
+    /// Das „I“ füllt 84 % seines Rahmens, der Rahmen ist also etwas größer.
+    private var markSide: CGFloat { size / 0.84 }
+    private var fontSize: CGFloat { size * 0.82 }
+
+    var body: some View {
+        Group {
+            if fill == .brand {
+                // Ein Verlauf über die ganze Marke, nicht je Buchstabe neu.
+                lockup(reportsFrame: true)
+                    .hidden()
+                    .overlay {
+                        Rectangle()
+                            .fill(Brand.gradient)
+                            .mask { lockup(reportsFrame: false) }
+                    }
+            } else {
+                lockup(reportsFrame: true)
+                    .foregroundStyle(fill == .blue ? AnyShapeStyle(Brand.blue) : AnyShapeStyle(.primary))
+            }
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ironmile")
+    }
+
+    private func lockup(reportsFrame: Bool) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: -markSide * 0.09) {
+            IronmileMark()
+                .fill(.foreground)
+                .frame(width: markSide, height: markSide)
+                // Unterkante der unteren Scheibe liegt auf der Grundlinie.
+                .alignmentGuide(.lastTextBaseline) { $0.height * 0.92 }
+                .opacity(showsMark ? 1 : 0)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    if reportsFrame { onMarkFrame?(frame) }
+                }
+            letters
+        }
+    }
+
+    private var letters: some View {
+        Text("ronmile")
+            .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+            .tracking(-fontSize * 0.02)
+            .transformEffect(CGAffineTransform(a: 1, b: 0, c: -Self.lean, d: 1, tx: Self.lean * fontSize * 0.95, ty: 0))
+            // Hinter dem „I“ hervorschieben: Der Schriftzug läuft aus dem Zeichen heraus.
+            .visualEffect { content, proxy in
+                content.offset(x: revealed ? 0 : -proxy.size.width - 4)
+            }
+            .opacity(revealed ? 1 : 0)
+            .padding(.trailing, fontSize * 0.2)
+            .clipped()
+            .padding(.trailing, -fontSize * 0.2)
+    }
+}
